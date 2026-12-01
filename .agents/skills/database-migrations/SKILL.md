@@ -19,7 +19,6 @@ description: >-
   `AGENTS.md`, this skill, and its migration runner contract. Do not let an
   older caller-repository copy override the destination's current guidance.
 - This package is maintained in `i-migration-service/.agents/skills/database-migrations`.
-  Update installed copies with `scripts/sync_copies.py`; use `--check` to detect drift.
 
 ## Golden Rule: Application Owns Logic
 
@@ -81,8 +80,9 @@ completely before acting.
 4. Write the expected transition plainly. Use `ADD COLUMN`, `CREATE TABLE`,
    `CREATE INDEX`, or `ALTER TYPE` without rerun guards. Use `ADD CONSTRAINT`
    only after the constraint gate above.
-5. Do not use `IF EXISTS`, `IF NOT EXISTS`, or catalog-driven `DO` blocks to
-   hide ordering errors or schema drift. For a proven legacy repair, read
+5. Do not use `IF EXISTS`, `IF NOT EXISTS`, catalog-driven `DO` blocks, or added validation as
+   preflight inside migration SQL. Let ordinary DDL fail naturally when its normal PostgreSQL
+   preconditions are unmet. For historical repair planning, consult
    [references/advanced-migrations.md](references/advanced-migrations.md).
 6. Backfill or remove incompatible rows before adding `NOT NULL`, changing a
    type, or introducing another stricter storage contract.
@@ -144,6 +144,42 @@ converting them so processing/idempotency semantics survive.
 Use only a known local or disposable test database. Do not blindly source an
 environment file that may point to shared or live infrastructure.
 
+### Dependent-Service Docker Tests
+
+A dependent service that requires shared database schema must expose one
+containerized validation command:
+
+```sh
+./make.sh test docker
+```
+
+The command must not require callers to build images manually or provide
+`POSTGRES_TEST_IMAGE`, `MIGRATION_IMAGE`, schema-dump, or schema-file variables.
+
+The dependent service's Docker Compose stack must:
+
+1. Declare the canonical `cr.webdevelop.pro/global-torque/postgres` test image
+   directly.
+2. Build `../i-migration-service` directly as a Compose migration service. This
+   includes clean, dirty, modified, and untracked migration files from the
+   current worktree.
+3. Start the disposable PostgreSQL service and wait until it is ready.
+4. Run the locally built migration service against that PostgreSQL service.
+5. Run both migration application and migration hash verification.
+6. Verify the schema required by the dependent service.
+7. Run the dependent service's lint and tests against the same database.
+8. Clean up the Compose stack on success, failure, or interruption.
+
+The migration service and dependent tests must use the same Compose database.
+Do not apply migrations to one database and test another. Do not copy schema
+into dependent repositories or create schema dumps, checked-in SQL snapshots,
+temporary schema-transfer scripts, or wrapper scripts.
+
+If `../i-migration-service` is unavailable, fail with a clear message instead
+of silently testing against an older published schema. Do not use a shared
+`.local.env` database, and do not mutate a shared, staging, or production
+database without explicit authorization for that database.
+
 ```sh
 # Initialize tracking tables only on a fresh database.
 ./app --init
@@ -155,13 +191,17 @@ MIGRATION_DIR=./migrations/ ./app --apply-only=true
 ./app --check [migration paths...]
 ```
 
-`./make.sh test` runs the repository hash check when `DB_*` variables and
-`./app` are available; it has no `unit` or `docker` modes.
+`./make.sh test` runs the focused Python checks and, through
+`.make.override.sh`, the complete disposable PostgreSQL replay in
+`scripts/test-all-migrations-docker.sh`. The replay bootstraps Django, applies
+the current worktree's migrations, and verifies migration hashes.
 
 Before finishing:
 
 - run `git diff --check` and confirm migration ordering;
-- apply the migration to a disposable canonical database when practical;
+- apply changed migrations to a disposable canonical database;
 - verify the resulting columns, types, constraints, and data postconditions;
-- run focused tests in affected services/models;
+- run focused tests in affected services/models only after their database uses
+  the current migration worktree; migration and validation must target the same
+  host, port, and database;
 - report any unrelated pre-existing hash drift separately.

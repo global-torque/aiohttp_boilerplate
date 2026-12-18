@@ -4,9 +4,13 @@
 
 This repository owns the generic Python aiohttp framework used by several services, including configuration, class-based views, authentication integration, PostgreSQL access, and request transactions. Service-specific models, providers, financial policy, and workflows remain in each consuming API.
 
+Before planning, implementing, testing, or reviewing Python work, every agent must load and apply the shared [python-pro skill](../.agents/skills/python-pro/SKILL.md) in its own session. For framework-dependent work, verify the version pinned by this repository or its consumer and check the relevant documentation before relying on framework behavior.
+
 ## Source map and contracts
 
 `aiohttp_boilerplate/` is the framework package, `tests/` covers framework behavior, `examples/` shows supported use, and `docs/` records its contracts. Keep request parsing, schema hooks, SQL parameter binding, and transaction behavior compatible with consumers. Inspect the project's pinned framework revision in a consumer before diagnosing version differences.
+
+For public framework API or example-service work, every agent must also load and apply the [aiohttp-boilerplate-pro skill](../.agents/skills/aiohttp-boilerplate-pro/SKILL.md) in its own session; for tests using framework test utilities, load and apply the [aiohttp-boilerplate-testing skill](../.agents/skills/aiohttp-boilerplate-testing/SKILL.md) in its own session.
 
 ## Verification
 

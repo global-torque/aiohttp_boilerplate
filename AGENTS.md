@@ -10,7 +10,7 @@ Before planning, implementing, testing, or reviewing Python work, every agent mu
 
 `aiohttp_boilerplate/` is the framework package, `tests/` covers framework behavior, `examples/` shows supported use, and `docs/` records its contracts. Keep request parsing, schema hooks, SQL parameter binding, and transaction behavior compatible with consumers. Inspect the project's pinned framework revision in a consumer before diagnosing version differences.
 
-For public framework API or example-service work, every agent must also load and apply the [aiohttp-boilerplate-pro skill](../.agents/skills/aiohttp-boilerplate-pro/SKILL.md) in its own session; for tests using framework test utilities, load and apply the [aiohttp-boilerplate-testing skill](../.agents/skills/aiohttp-boilerplate-testing/SKILL.md) in its own session.
+For public framework API, example-service, or framework-behavior work, every agent must also load and apply the [aiohttp-boilerplate-pro skill](../.agents/skills/aiohttp-boilerplate-pro/SKILL.md) in its own session. Read this repository's [README](README.md), the relevant files in [docs](docs/), and source under `aiohttp_boilerplate/` at the version in `pyproject.toml`. For consumer investigations, inspect the consumer's manifest and framework source at its exact pinned revision instead of assuming this checkout matches. For tests using framework test utilities, load and apply the [aiohttp-boilerplate-testing skill](../.agents/skills/aiohttp-boilerplate-testing/SKILL.md) and read its [test-utils reference](../.agents/skills/aiohttp-boilerplate-testing/references/aiohttp_boilerplate_test_utils.md). Do not require framework-specific skills for unrelated Python work or generic tests.
 
 ## Verification
 
